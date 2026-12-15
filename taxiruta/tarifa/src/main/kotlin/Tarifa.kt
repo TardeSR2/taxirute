@@ -70,9 +70,9 @@ class Tarifario(
         if (destino == null || fecha < vigenteDesde || destino.ubicacion == null) {
             return CotizacionDetallada(
                 oficial = Cotizacion.AConvenir,
-                sugerida = 0, distanciaKm = 0, tiempoEstimadoMin = 0,
-                tiempoTraficoMin = 0, tiempoTotalMin = 0, costoCombustible = 0,
-                costoPorKm = 0, ingresoPorHora = 0, gananciaOperativa = 0,
+                sugerida = 0, distanciaKm = 0.0, tiempoEstimadoMin = 0,
+                tiempoTraficoMin = 0, tiempoTotalMin = 0, costoCombustible = 0.0,
+                costoPorKm = 0.0, ingresoPorHora = 0.0, gananciaOperativa = 0.0,
                 rentable = false, rutasAlternativas = emptyList()
             )
         }
@@ -100,8 +100,8 @@ class Tarifario(
                 verificado = destino.verificado,
                 distanciaKm = distanciaKm,
                 tiempoMin = tiempoTotalMin,
-                costoCombustible = 0,
-                gananciaOperativa = 0
+                costoCombustible = 0.0,
+                gananciaOperativa = 0.0
             )
         } else Cotizacion.AConvenir
 
@@ -120,8 +120,8 @@ class Tarifario(
         // Rutas alternativas (estimadas con multiplicadores)
         val rutasAlternativas = listOf(
             RutaAlternativa("Más rápida", distanciaKm, tiempoTotalMin, costoTotalOperativo * 1.05),
-            RutaAlternativa("Más corta", distanciaKm * 0.9, tiempoTotalMin * 1.1, costoTotalOperativo * 0.95),
-            RutaAlternativa("Más económica", distanciaKm * 0.85, tiempoTotalMin * 1.25, costoTotalOperativo * 0.8)
+            RutaAlternativa("Más corta", distanciaKm * 0.9, (tiempoTotalMin * 1.1).toInt(), costoTotalOperativo * 0.95),
+            RutaAlternativa("Más económica", distanciaKm * 0.85, (tiempoTotalMin * 1.25).toInt(), costoTotalOperativo * 0.8)
         )
 
         return CotizacionDetallada(
