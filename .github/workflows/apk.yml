@@ -14,8 +14,9 @@ jobs:
           echo "/opt/gradle-8.10.2/bin" >> $GITHUB_PATH
       - name: Build APK
         run: gradle :tarifa:test :app:assembleDebug --stacktrace
+        working-directory: taxiruta
       - uses: actions/upload-artifact@v4
         with:
           name: taxiruta-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: taxiruta/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
