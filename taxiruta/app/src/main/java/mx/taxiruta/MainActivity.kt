@@ -106,9 +106,14 @@ fun Cotizador(tarifario: Tarifario) {
             }
         } else {
             val hoy = LocalDate.now()
-            val c = tarifario.cotizar(elegido, hoy, origen)
+            val destinoElegido = elegido
+            val c = if (destinoElegido != null) {
+                tarifario.cotizar(destinoElegido, hoy, origen)
+            } else {
+                return
+            }
 
-            ResumenCarrera(d = elegido, c = c, origen = origen)
+            ResumenCarrera(d = destinoElegido, c = c, origen = origen)
 
             Spacer(Modifier.weight(1f))
 
@@ -199,7 +204,7 @@ fun ResumenCarrera(d: Destino, c: CotizacionDetallada, origen: Ubicacion) {
 private fun fila(etiqueta: String, valor: String, bold: Boolean = false, color: Color? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(etiqueta, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = color)
+        Text(valor, fontSize = 14.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, color = color ?: Color.Unspecified)
     }
     HorizontalDivider()
 }
