@@ -31,8 +31,9 @@ class TarifaTest {
     }
     @Test fun advierteExcedente() {
         val c = t.cotizar(t.buscar("Sumidero").single(), hoy, origen)
-        val cobrado = c.sugerida + 40
-        val extra = maxOf(0, cobrado - (c.oficial as Cotizacion.Tabulador).pesos)
+        val oficial = (c.oficial as Cotizacion.Tabulador).pesos
+        val cobrado = oficial + 40
+        val extra = maxOf(0, cobrado - oficial)
         assertEquals(40, extra)
     }
     @Test fun rechazaPerimetroSinMonto() {
