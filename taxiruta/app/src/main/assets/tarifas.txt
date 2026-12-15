@@ -1,0 +1,33 @@
+# Tarifario y destinos. Separador: ;
+# Formato: V;vigente_desde;fuente
+# Formato: P;perímetro;pesos
+# Formato: D;destino;perímetro;verificado (si/no);latitud;longitud (aprox. Xalapa)
+V;2025-07-22;Gaceta Oficial de Veracruz núm. ext. 288
+P;1;47
+P;2;53
+P;3;60
+P;4;90
+D;Ávila Camacho;1;no;19.5430;-96.9150
+D;20 de Noviembre;1;no;19.5380;-96.9200
+D;Ignacio de la Llave;1;no;19.5400;-96.9100
+D;Rébsamen;1;no;19.5450;-96.9050
+D;Venustiano Carranza;1;no;19.5350;-96.9150
+D;Rectoría UV;1;no;19.5480;-96.9000
+D;Ruiz Cortines;2;no;19.5300;-96.8950
+D;Circuito Presidentes;2;no;19.5250;-96.8900
+D;Maestros Veracruzanos;2;no;19.5200;-96.8850
+D;Américas;2;no;19.5150;-96.8800
+D;Plaza Cristal;3;no;19.5100;-96.8750
+D;Lázaro Cárdenas;3;no;19.5050;-96.8700
+D;Fovissste;3;no;19.5000;-96.8650
+D;Jardines de Xalapa;3;no;19.4950;-96.8600
+D;Plaza Ánimas;4;no;19.4900;-96.8550
+D;Paseo Xalapa;4;no;19.4850;-96.8500
+D;Xalapa 2000;4;no;19.4800;-96.8450
+D;Indeco Ánimas;4;no;19.4750;-96.8400
+D;Sumidero;4;no;19.4700;-96.8350
+D;Predio de la Virgen;4;no;19.4650;-96.8300
+D;El Castillo;4;no;19.4600;-96.8250
+D;Tronconal;4;no;19.4550;-96.8200
+D;Chiltoyac;4;no;19.4500;-96.8150
+D;La Concepción;4;no;19.4450;-96.8100
