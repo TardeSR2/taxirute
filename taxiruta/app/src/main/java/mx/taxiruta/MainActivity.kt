@@ -185,7 +185,7 @@ fun ResumenCarrera(d: Destino, c: CotizacionDetallada, origen: Ubicacion) {
             items(c.rutasAlternativas) { r ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Text(r.tipo, Modifier.weight(1f), fontSize = 15.sp)
-                    Column(horizontalArrangement = Arrangement.End) {
+                    Column(horizontalAlignment = Alignment.End) {
                         Text("${formatearUno(r.distanciaKm)} km • ${r.tiempoMin} min", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
