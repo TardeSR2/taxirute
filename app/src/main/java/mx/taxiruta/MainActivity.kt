@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Power
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -108,7 +107,7 @@ private fun TaxistaUI(tarifario: Tarifario) {
                 FloatingActionButton(
                     onClick = { estado = EstadoConductor.DISPONIBLE },
                     containerColor = Color(0xFF000000)
-                ) { Icon(Icons.Default.Power, contentDescription = null) }
+                ) { Text("ON") }
             }
         }
 
