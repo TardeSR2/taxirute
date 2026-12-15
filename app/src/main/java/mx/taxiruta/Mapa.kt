@@ -94,8 +94,7 @@ fun Mapa(
                 invalidate()
             }
         },
-        modifier = modifier,
-        key = viewKey
+        modifier = modifier
     )
 }
 

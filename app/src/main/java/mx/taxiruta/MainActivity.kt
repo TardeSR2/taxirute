@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestMultiple
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +21,8 @@ import androidx.compose.ui.unit.sp
 import mx.taxiruta.tarifa.*
 import org.osmdroid.util.GeoPoint
 import java.time.LocalDate
+
+private data class Ubicacion(val lat: Double, val lon: Double)
 
 class MainActivity : ComponentActivity() {
 
@@ -49,11 +53,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
 /** Pantalla principal tipo Uber para el conductor. */
 @Composable
 private fun TaxistaUI(tarifario: Tarifario) {
-    val estado by remember { mutableStateOf<EstadoConductor>(EstadoConductor.DISPONIBLE) }
+    var estado by remember { mutableStateOf(EstadoConductor.DISPONIBLE) }
     var mostrarPanelDestino by remember { mutableStateOf(false) }
     var textoDestino by remember { mutableStateOf("") }
     var destinoSeleccionado by remember { mutableStateOf<Destino?>(null) }
@@ -65,8 +68,8 @@ private fun TaxistaUI(tarifario: Tarifario) {
 
     // Si hay destino y no hay viaje aún, calcular tarifa estimada
     val tarifaEstimada = if (destinoSeleccionado != null && viajeActivo == null) {
-        val c = tarifario.cotizar(destinoSeleccionado, LocalDate.now(), taxistaPos)
-        c.sugerida
+        val c = tarifario.cotizar(destinoSeleccionado, LocalDate.now())
+        if (c is Cotizacion.Tabulador) c.pesos else 0
     } else 0
 
     Column(Modifier.fillMaxSize()) {
@@ -340,26 +343,21 @@ private fun PanelDestino(
 
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(lista) { d ->
-                val c = tarifario.cotizar(d, LocalDate.now(), origen)
+                val c = tarifario.cotizar(d, LocalDate.now())
+                val tarifa = if (c is Cotizacion.Tabulador) c.pesos else null
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { onSeleccionar(d) }.padding(vertical = 12.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(d.nombre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                        Text("P${d.perimetro} • ${c.distanciaKm.toString("0.0")} km • ${c.tiempoTotalMin} min",
+                        Text("P${d.perimetro}${if (tarifa != null) " • $tarifa pesos" else " • Precio por acordar"}",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("${tarifario.tarifaEstimada(d, origen)}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    Text(if (tarifa != null) "$tarifa" else "A convenir", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary)
                     HorizontalDivider()
                 }
             }
         }
     }
-}
-
-/** Helper local para tarifa estimada en el panel de destino (evita recomposición pesada). */
-private fun Tarifario.tarifaEstimada(d: Destino, origen: Ubicacion): Int {
-    val c = cotizar(d, LocalDate.now(), origen)
-    return c.sugerida
 }
