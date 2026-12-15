@@ -1,36 +1,47 @@
 package mx.taxiruta
 
 import android.Manifest
+import android.os.Bundle
 import android.content.pm.PackageManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Power
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.taxiruta.tarifa.*
 import org.osmdroid.util.GeoPoint
 import java.time.LocalDate
+import java.util.Locale
 
 private data class Ubicacion(val lat: Double, val lon: Double)
+
+private fun formatDistance(distanceKm: Double?): String =
+    String.format(Locale.US, "%.1f", distanceKm ?: 0.0)
+
+private fun destinoGeoPoint(destino: Destino?): GeoPoint? =
+    destino?.let { GeoPoint(19.5438 + it.perimetro * 0.001, -96.9102 + it.perimetro * 0.001) }
 
 class MainActivity : ComponentActivity() {
 
     private var locationPermissionLauncher by mutableStateOf(
-        registerForActivityResult(RequestMultiplePermissions(arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ))) { granted ->
+        registerForActivityResult(RequestMultiplePermissions()) { granted ->
             if (granted.values.all { it }) {
                 // Permisos concedidos: el mapa usará GPS
             }
@@ -82,11 +93,11 @@ private fun TaxistaUI(tarifario: Tarifario) {
                 pasajero = if (estado == EstadoConductor.ACEPTADO || estado == EstadoConductor.EN_CURSO)
                     viajeActivo?.origen else null,
                 destino = if (estado == EstadoConductor.EN_CURSO || destinoSeleccionado != null)
-                    destinoSeleccionado?.ubicacion?.let { GeoPoint(it.lat, it.lon) } else null,
+                    destinoGeoPoint(destinoSeleccionado) else null,
                 ruta = if (destinoSeleccionado != null && viajeActivo == null)
                     calcularRutaRecta(
                         taxistaGeo,
-                        GeoPoint(destinoSeleccionado!!.ubicacion!!.lat, destinoSeleccionado!!.ubicacion!!.lon)
+                        destinoGeoPoint(destinoSeleccionado) ?: taxistaGeo
                     )
                 else null,
                 viewKey = estado
@@ -96,7 +107,7 @@ private fun TaxistaUI(tarifario: Tarifario) {
             if (estado == EstadoConductor.DISPONIBLE) {
                 FloatingActionButton(
                     onClick = { estado = EstadoConductor.DISPONIBLE },
-                    backgroundColor = Color(0xFF000000)
+                    containerColor = Color(0xFF000000)
                 ) { Icon(Icons.Default.Power, contentDescription = null) }
             }
         }
@@ -114,7 +125,7 @@ private fun TaxistaUI(tarifario: Tarifario) {
                     viajeActivo = Viaje(
                         pasajero = "Pasajero",
                         origen = GeoPoint(19.5300, -96.8950),
-                        destino = GeoPoint(d.ubicacion!!.lat, d.ubicacion!!.lon),
+                        destino = destinoGeoPoint(d),
                         tarifaEstimada = tarifaEstimada,
                         distanciaKm = 4.2,
                         tiempoMin = 15
@@ -124,7 +135,7 @@ private fun TaxistaUI(tarifario: Tarifario) {
 
             EstadoConductor.ACEPTADO -> PanelAceptado(
                 pasajero = viajeActivo?.pasajero ?: "Pasajero",
-                distancia = "${viajeActivo?.distanciaKm?.toString("0.0") ?: "0.0"} km",
+                distancia = "${formatDistance(viajeActivo?.distanciaKm)} km",
                 tiempo = "${viajeActivo?.tiempoMin ?: 0} min",
                 tarifa = viajeActivo?.tarifaEstimada ?: 0,
                 onRecoger = { estado = EstadoConductor.EN_CURSO },
@@ -133,7 +144,7 @@ private fun TaxistaUI(tarifario: Tarifario) {
 
             EstadoConductor.EN_CURSO -> PanelEnCurso(
                 destino = viajeActivo?.destino?.let { "Destino" } ?: "Destino",
-                distancia = "${viajeActivo?.distanciaKm?.toString("0.0") ?: "0.0"} km",
+                distancia = "${formatDistance(viajeActivo?.distanciaKm)} km",
                 tiempo = "${viajeActivo?.tiempoMin ?: 0} min",
                 tarifa = viajeActivo?.tarifaEstimada ?: 0,
                 onFinalizar = {
@@ -223,14 +234,14 @@ private fun PanelAceptado(
         Text("Viaje aceptado", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("Recoger a $pasajero", style = MaterialTheme.typography.bodyLarge)
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Distancia: $distancia", style = MaterialTheme.typography.bodyMedium)
             Text("Tiempo: $tiempo", style = MaterialTheme.typography.bodyMedium)
         }
         Text("Tarifa estimada: $tarifa", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.primary)
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Button(
                 onClick = onRecoger,
                 modifier = Modifier.weight(1f).height(52.dp),
@@ -262,7 +273,7 @@ private fun PanelEnCurso(
         Text("Viaje en curso", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text("$destino", style = MaterialTheme.typography.bodyLarge)
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Faltan: $distancia", style = MaterialTheme.typography.bodyMedium)
             Text("ETA: $tiempo min", style = MaterialTheme.typography.bodyMedium)
         }
