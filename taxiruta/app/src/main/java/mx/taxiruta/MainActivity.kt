@@ -1,9 +1,10 @@
 package mx.taxiruta
 
 import android.Manifest
-import android.content.pm.PackageManager
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -13,28 +14,33 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.taxiruta.tarifa.*
 import org.osmdroid.util.GeoPoint
 import java.time.LocalDate
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
-    private var locationPermissionLauncher by mutableStateOf(
-        registerForActivityResult(RequestMultiplePermissions(arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ))) { granted ->
+    private lateinit var locationPermissionLauncher: ActivityResultLauncher<Array<String>>
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        locationPermissionLauncher = registerForActivityResult(RequestMultiplePermissions()) { granted ->
             if (granted.values.all { it }) {
                 // Permisos concedidos: el mapa ya usará GPS
             }
         }
-    )
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        locationPermissionLauncher.launch(arrayOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ))
         val datos = runCatching { Tarifario.leer(assets.open("tarifas.txt").bufferedReader().use { it.readText() }) }
         setContent {
             val colores = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFFFFC933))
@@ -68,8 +74,9 @@ fun Cotizador(tarifario: Tarifario) {
             )
         }
         // Dibujar la ruta al abrir el mapa si hay destino
-        if (elegido != null && elegido!!.ubicacion != null && rutaPuntos.value == null) {
-            val dGeo = GeoPoint(elegido!!.ubicacion!!.lat, elegido!!.ubicacion!!.lon)
+        val destinoElegido = elegido
+        if (destinoElegido != null && destinoElegido.ubicacion != null && rutaPuntos.value == null) {
+            val dGeo = GeoPoint(destinoElegido.ubicacion!!.lat, destinoElegido.ubicacion!!.lon)
             val oGeo = GeoPoint(origen.lat, origen.lon)
             rutaPuntos.value = calcularRutaRecta(oGeo, dGeo)
         }
@@ -107,10 +114,11 @@ fun Cotizador(tarifario: Tarifario) {
 
             OutlinedTextField(cobrado, { nuevo -> cobrado = nuevo.filter(Char::isDigit).take(4) },
                 label = { Text("Precio acordado (pesos)") }, singleLine = true,
-                keyboardOptions = androidx.compose.ui.text.input.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth())
             val cobradoInt = cobrado.toIntOrNull() ?: 0
-            val extra = if (c.oficial is Cotizacion.Tabulador) maxOf(0, cobradoInt - (c.oficial as Cotizacion.Tabulador).pesos) else 0
+            val oficial = c.oficial
+            val extra = if (oficial is Cotizacion.Tabulador) maxOf(0, cobradoInt - oficial.pesos) else 0
             if (extra > 0) {
                 Text("Excede el tabulador por $$extra.", color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             }
@@ -134,9 +142,9 @@ fun Cotizador(tarifario: Tarifario) {
 fun TopBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null)
+            Text("←")
         }
-        Text(title, style = MaterialTheme.typography.titleLarge, Modifier.weight(1f))
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
     }
     HorizontalDivider()
 }
@@ -148,19 +156,20 @@ fun ResumenCarrera(d: Destino, c: CotizacionDetallada, origen: Ubicacion) {
         Text("Destino: ${d.nombre}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         HorizontalDivider()
 
-        fila("Distancia", "${c.distanciaKm.toString("0.0")} km")
+        fila("Distancia", "${formatearUno(c.distanciaKm)} km")
         fila("Tiempo estimado", "${c.tiempoEstimadoMin} min")
         fila("Tiempo por tráfico", "${c.tiempoTraficoMin} min")
         fila("Tiempo total", "${c.tiempoTotalMin} min")
-        fila("Combustible estimado", "\$${c.costoCombustible.toString("0.0")}")
-        fila("Costo por km", "\$${c.costoPorKm.toString("0.0")}")
-        fila("Ingreso por hora", "\$${c.ingresoPorHora.toString("0.0")}")
-        fila("Ganancia operativa", "\$${c.gananciaOperativa.toString("0.0")}")
+        fila("Combustible estimado", "\$${formatearUno(c.costoCombustible)}")
+        fila("Costo por km", "\$${formatearUno(c.costoPorKm)}")
+        fila("Ingreso por hora", "\$${formatearUno(c.ingresoPorHora)}")
+        fila("Ganancia operativa", "\$${formatearUno(c.gananciaOperativa)}")
 
-        when (c.oficial) {
+        val oficial = c.oficial
+        when (oficial) {
             is Cotizacion.Tabulador -> {
-                fila("Tarifa oficial (perímetro ${c.oficial.perimetro})", "\$${c.oficial.pesos}")
-                if (!c.oficial.verificado) {
+                fila("Tarifa oficial (perímetro ${oficial.perimetro})", "\$${oficial.pesos}")
+                if (!oficial.verificado) {
                     Text("Nota: falta verificar ubicación oficial de este destino.", fontSize = 12.sp, color = Color(0xFFFFA500))
                 }
             }
@@ -177,7 +186,7 @@ fun ResumenCarrera(d: Destino, c: CotizacionDetallada, origen: Ubicacion) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                     Text(r.tipo, Modifier.weight(1f), fontSize = 15.sp)
                     Column(horizontalArrangement = Arrangement.End) {
-                        Text("${r.distanciaKm.toString("0.0")} km • ${r.tiempoMin} min", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${formatearUno(r.distanciaKm)} km • ${r.tiempoMin} min", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 HorizontalDivider()
@@ -194,3 +203,6 @@ private fun fila(etiqueta: String, valor: String, bold: Boolean = false, color: 
     }
     HorizontalDivider()
 }
+
+private fun formatearUno(valor: Double): String =
+    String.format(Locale.US, "%.1f", valor)
